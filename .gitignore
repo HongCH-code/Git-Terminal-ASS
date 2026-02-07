@@ -1,0 +1,5 @@
+.playwright-mcp/
+.agent/
+.agents/
+.claude/
+.kiro/

@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Git &amp; 終端機指令助手</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== CSS Variables & Reset ===== */
+:root {
+  --bg-primary: #0F172A;
+  --bg-secondary: #1E293B;
+  --bg-card: #1E293B;
+  --bg-card-hover: #334155;
+  --bg-code: #0F172A;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --accent: #22C55E;
+  --accent-hover: #16A34A;
+  --accent-soft: rgba(34,197,94,0.12);
+  --border: #334155;
+  --border-light: #475569;
+  --orange: #F97316;
+  --blue: #3B82F6;
+  --purple: #A78BFA;
+  --pink: #F472B6;
+  --yellow: #FBBF24;
+  --cyan: #22D3EE;
+  --red: #EF4444;
+  --sidebar-w: 260px;
+  --header-h: 64px;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --shadow: 0 4px 24px rgba(0,0,0,0.3);
+  --transition: 200ms ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+/* ===== Layout ===== */
+.app { display: flex; min-height: 100vh; }
+
+/* ===== Sidebar ===== */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  z-index: 40;
+  transition: transform var(--transition);
+}
+
+.sidebar-header {
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text-primary);
+}
+
+.sidebar-logo svg { flex-shrink: 0; }
+
+.sidebar-logo-text {
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+
+.sidebar-logo-sub {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 2px;
+}
+
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.nav-section-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  padding: 16px 12px 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+  font-size: 0.88rem;
+  font-weight: 450;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+
+.nav-item:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+.nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav-item svg { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.7; }
+.nav-item.active svg { opacity: 1; }
+
+/* ===== Settings Panel ===== */
+.sidebar-footer {
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+  font-size: 0.88rem;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  font-family: var(--font-sans);
+}
+
+.settings-btn:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+
+/* ===== Main Content ===== */
+.main {
+  flex: 1;
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+}
+
+.main-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(15,23,42,0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.search-wrapper {
+  flex: 1;
+  max-width: 600px;
+  position: relative;
+}
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  padding: 10px 16px 10px 42px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  font-family: var(--font-sans);
+  transition: border-color var(--transition);
+  outline: none;
+}
+
+.search-input::placeholder { color: var(--text-muted); }
+.search-input:focus { border-color: var(--accent); }
+
+.mobile-menu-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  cursor: pointer;
+  padding: 8px;
+}
+
+.main-content {
+  padding: 32px;
+  max-width: 1100px;
+}
+
+/* ===== Section Headers ===== */
+.section-header {
+  margin-bottom: 24px;
+}
+
+.section-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+
+.section-desc {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+/* ===== Category Tabs ===== */
+.category-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.cat-tab {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: all var(--transition);
+  font-weight: 500;
+}
+
+.cat-tab:hover { border-color: var(--accent); color: var(--text-primary); }
+.cat-tab.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+
+/* ===== Command Cards ===== */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.cmd-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  transition: all var(--transition);
+}
+
+.cmd-card:hover { border-color: var(--border-light); transform: translateY(-1px); box-shadow: var(--shadow); }
+
+.cmd-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.cmd-name {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.cmd-badge {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.badge-git { background: rgba(249,115,22,0.15); color: var(--orange); }
+.badge-terminal { background: rgba(59,130,246,0.15); color: var(--blue); }
+.badge-ssh { background: rgba(167,139,250,0.15); color: var(--purple); }
+.badge-network { background: rgba(34,211,238,0.15); color: var(--cyan); }
+
+.cmd-desc {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.cmd-code-block {
+  position: relative;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 48px 12px 14px;
+  margin-bottom: 8px;
+}
+
+.cmd-code {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+
+.copy-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--bg-card-hover);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: all var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-family: var(--font-sans);
+}
+
+.copy-btn:hover { background: var(--accent); color: #000; border-color: var(--accent); }
+.copy-btn.copied { background: var(--accent); color: #000; border-color: var(--accent); }
+
+.cmd-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 0 0;
+}
+
+.cmd-note svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; }
+
+/* ===== Generator Section ===== */
+.gen-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.gen-card-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.gen-card-desc {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.gen-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+
+.gen-field {
+  flex: 1;
+  min-width: 200px;
+}
+
+.gen-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.gen-input, .gen-select {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-family: var(--font-sans);
+  outline: none;
+  transition: border-color var(--transition);
+}
+
+.gen-input:focus, .gen-select:focus { border-color: var(--accent); }
+
+.gen-input::placeholder { color: var(--text-muted); }
+
+.gen-select { cursor: pointer; }
+.gen-select option { background: var(--bg-secondary); }
+
+.gen-btn {
+  padding: 9px 20px;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: background var(--transition);
+  white-space: nowrap;
+}
+
+.gen-btn:hover { background: var(--accent-hover); }
+
+.gen-output {
+  display: none;
+}
+
+.gen-output.show { display: block; }
+
+.gen-output-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+/* ===== Workflow Section ===== */
+.workflow-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.workflow-header {
+  padding: 18px 20px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background var(--transition);
+}
+
+.workflow-header:hover { background: var(--bg-card-hover); }
+
+.workflow-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.workflow-title-badge {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.workflow-chevron {
+  transition: transform var(--transition);
+  color: var(--text-muted);
+}
+
+.workflow-card.open .workflow-chevron { transform: rotate(180deg); }
+
+.workflow-body {
+  display: none;
+  padding: 0 20px 20px;
+}
+
+.workflow-card.open .workflow-body { display: block; }
+
+.workflow-step {
+  display: flex;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.workflow-step:last-child { border-bottom: none; }
+
+.step-number {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.step-content { flex: 1; }
+
+.step-text {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+/* ===== Reference Table ===== */
+.ref-table-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.ref-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.ref-table thead { background: var(--bg-secondary); }
+
+.ref-table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.ref-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.ref-table tbody tr { transition: background var(--transition); }
+.ref-table tbody tr:hover { background: var(--bg-card-hover); }
+
+.ref-table .cmd-col {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.ref-table .note-col {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ===== Settings Modal ===== */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-overlay.show { display: flex; }
+
+.modal {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 90%;
+  max-width: 540px;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 28px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+
+.modal-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  transition: color var(--transition);
+}
+
+.modal-close:hover { color: var(--text-primary); }
+
+.setting-group {
+  margin-bottom: 20px;
+}
+
+.setting-group-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 10px;
+}
+
+.setting-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.setting-input {
+  flex: 1;
+  padding: 9px 12px;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-family: var(--font-sans);
+  outline: none;
+  transition: border-color var(--transition);
+}
+
+.setting-input:focus { border-color: var(--accent); }
+
+.setting-add-btn {
+  padding: 8px 14px;
+  background: var(--bg-card-hover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  font-family: var(--font-sans);
+  white-space: nowrap;
+}
+
+.setting-add-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.setting-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-family: var(--font-mono);
+  margin: 0 6px 6px 0;
+  color: var(--text-secondary);
+}
+
+.setting-tag-remove {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+  transition: color var(--transition);
+}
+
+.setting-tag-remove:hover { color: var(--red); }
+
+.save-btn {
+  width: 100%;
+  padding: 11px;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: background var(--transition);
+  margin-top: 8px;
+}
+
+.save-btn:hover { background: var(--accent-hover); }
+
+/* ===== Toast ===== */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast {
+  padding: 10px 18px;
+  background: var(--accent);
+  color: #000;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(34,197,94,0.3);
+  animation: toastIn 300ms ease, toastOut 300ms ease 1.7s forwards;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateY(-8px); } }
+
+/* ===== Page Sections ===== */
+.page-section { display: none; }
+.page-section.active { display: block; }
+
+/* ===== Empty State ===== */
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-muted);
+}
+
+.empty-state svg { margin-bottom: 16px; opacity: 0.4; }
+.empty-state p { font-size: 0.92rem; }
+
+/* ===== Focus States ===== */
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ===== Mobile ===== */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 35;
+}
+
+@media (max-width: 860px) {
+  .sidebar {
+    transform: translateX(-100%);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-overlay.show { display: block; }
+  .main { margin-left: 0; }
+  .main-content { padding: 20px 16px; }
+  .main-header { padding: 0 16px; }
+  .mobile-menu-btn { display: block; }
+  .cards-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+  .gen-form { flex-direction: column; }
+  .gen-field { min-width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Sidebar Overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <a href="#" class="sidebar-logo" onclick="return false;">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+      <div>
+        <div class="sidebar-logo-text">指令助手</div>
+        <div class="sidebar-logo-sub">Git &amp; Terminal</div>
+      </div>
+    </a>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">功能</div>
+    <button class="nav-item active" data-page="search" onclick="switchPage('search')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      情境式查詢
+    </button>
+    <button class="nav-item" data-page="generator" onclick="switchPage('generator')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+      指令產生器
+    </button>
+    <button class="nav-item" data-page="workflow" onclick="switchPage('workflow')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+      流程指引
+    </button>
+    <button class="nav-item" data-page="reference" onclick="switchPage('reference')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+      指令速查表
+    </button>
+
+    <div class="nav-section-title">指令分類</div>
+    <button class="nav-item" data-page="search" data-cat="git-basic" onclick="switchPage('search');filterCategory('git-basic')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><line x1="1.05" y1="12" x2="7" y2="12"></line><line x1="17.01" y1="12" x2="22.96" y2="12"></line></svg>
+      Git 基礎
+    </button>
+    <button class="nav-item" data-page="search" data-cat="branch" onclick="switchPage('search');filterCategory('branch')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+      分支操作
+    </button>
+    <button class="nav-item" data-page="search" data-cat="staging" onclick="switchPage('search');filterCategory('staging')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+      暫存與提交
+    </button>
+    <button class="nav-item" data-page="search" data-cat="remote" onclick="switchPage('search');filterCategory('remote')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+      遠端操作
+    </button>
+    <button class="nav-item" data-page="search" data-cat="conflict" onclick="switchPage('search');filterCategory('conflict')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      衝突處理
+    </button>
+    <button class="nav-item" data-page="search" data-cat="terminal" onclick="switchPage('search');filterCategory('terminal')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+      終端機基礎
+    </button>
+    <button class="nav-item" data-page="search" data-cat="ssh" onclick="switchPage('search');filterCategory('ssh')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+      SSH 相關
+    </button>
+    <button class="nav-item" data-page="search" data-cat="network" onclick="switchPage('search');filterCategory('network')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+      網路工具
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="settings-btn" onclick="openSettings()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      公司設定
+    </button>
+  </div>
+</aside>
+
+<!-- Main Content -->
+<div class="main">
+  <!-- Header -->
+  <header class="main-header">
+    <button class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="開啟選單">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+    </button>
+    <div class="search-wrapper">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <input type="text" class="search-input" id="globalSearch" placeholder="搜尋指令... 例如：「下載專案」「切換分支」「看改了什麼」" autocomplete="off">
+    </div>
+  </header>
+
+  <div class="main-content">
+
+    <!-- PAGE: Search -->
+    <div class="page-section active" id="page-search">
+      <div class="section-header">
+        <h1 class="section-title">情境式指令查詢</h1>
+        <p class="section-desc">從「我想做什麼」出發，快速找到需要的指令</p>
+      </div>
+      <div class="category-tabs" id="categoryTabs">
+        <button class="cat-tab active" data-cat="all" onclick="filterCategory('all')">全部</button>
+        <button class="cat-tab" data-cat="git-basic" onclick="filterCategory('git-basic')">Git 基礎</button>
+        <button class="cat-tab" data-cat="branch" onclick="filterCategory('branch')">分支操作</button>
+        <button class="cat-tab" data-cat="staging" onclick="filterCategory('staging')">暫存與提交</button>
+        <button class="cat-tab" data-cat="remote" onclick="filterCategory('remote')">遠端操作</button>
+        <button class="cat-tab" data-cat="conflict" onclick="filterCategory('conflict')">衝突處理</button>
+        <button class="cat-tab" data-cat="terminal" onclick="filterCategory('terminal')">終端機基礎</button>
+        <button class="cat-tab" data-cat="ssh" onclick="filterCategory('ssh')">SSH 相關</button>
+        <button class="cat-tab" data-cat="network" onclick="filterCategory('network')">網路工具</button>
+      </div>
+      <div class="cards-grid" id="cardsGrid"></div>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <p>找不到符合的指令，試試其他關鍵字吧</p>
+      </div>
+    </div>
+
+    <!-- PAGE: Generator -->
+    <div class="page-section" id="page-generator">
+      <div class="section-header">
+        <h1 class="section-title">互動式指令產生器</h1>
+        <p class="section-desc">填入參數，自動產生完整指令，一鍵複製</p>
+      </div>
+      <div id="generatorCards"></div>
+    </div>
+
+    <!-- PAGE: Workflow -->
+    <div class="page-section" id="page-workflow">
+      <div class="section-header">
+        <h1 class="section-title">常用流程指引</h1>
+        <p class="section-desc">完整的 Step-by-step 工作流程，每一步都可以複製指令</p>
+      </div>
+      <div id="workflowCards"></div>
+    </div>
+
+    <!-- PAGE: Reference -->
+    <div class="page-section" id="page-reference">
+      <div class="section-header">
+        <h1 class="section-title">指令速查表</h1>
+        <p class="section-desc">可搜尋、可篩選的完整指令參考表</p>
+      </div>
+      <div class="category-tabs" id="refTabs">
+        <button class="cat-tab active" data-cat="all" onclick="filterRef('all')">全部</button>
+        <button class="cat-tab" data-cat="git" onclick="filterRef('git')">Git</button>
+        <button class="cat-tab" data-cat="terminal" onclick="filterRef('terminal')">終端機</button>
+        <button class="cat-tab" data-cat="ssh" onclick="filterRef('ssh')">SSH</button>
+        <button class="cat-tab" data-cat="network" onclick="filterRef('network')">網路</button>
+      </div>
+      <div class="ref-table-wrapper">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>指令</th>
+              <th>說明</th>
+              <th>範例</th>
+              <th>注意事項</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="refTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-title">
+      公司設定
+      <button class="modal-close" onclick="closeSettings()" aria-label="關閉">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="setting-group">
+      <div class="setting-group-title">常用 Repo URL</div>
+      <div id="repoTags"></div>
+      <div class="setting-row">
+        <input type="text" class="setting-input" id="newRepoInput" placeholder="輸入 Repo URL，例如 git@github.com:company/project.git">
+        <button class="setting-add-btn" onclick="addRepo()">新增</button>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-group-title">常用 Server IP</div>
+      <div id="serverTags"></div>
+      <div class="setting-row">
+        <input type="text" class="setting-input" id="newServerInput" placeholder="輸入 Server IP 或名稱，例如 192.168.1.100">
+        <button class="setting-add-btn" onclick="addServer()">新增</button>
+      </div>
+    </div>
+    <button class="save-btn" onclick="saveSettings()">儲存設定</button>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// =====================================================
+// DATA
+// =====================================================
+const COMMANDS = [
+  // Git 基礎
+  { cat:'git-basic', type:'git', name:'git clone', desc:'把遠端的專案完整複製一份到你的電腦上，包含所有歷史紀錄', syntax:'git clone <repository-url>', examples:['git clone https://github.com/user/repo.git','git clone git@github.com:user/repo.git my-folder'], note:'第一次參與專案時使用，只需要做一次', keywords:'下載 複製 專案 clone 抓 取得 拉 第一次' },
+  { cat:'git-basic', type:'git', name:'git pull', desc:'從遠端把最新的程式碼拉回來，同步到你的本機', syntax:'git pull [origin] [branch]', examples:['git pull','git pull origin main'], note:'每天開始工作前先 pull，避免衝突', keywords:'更新 拉 同步 pull 最新 下載' },
+  { cat:'git-basic', type:'git', name:'git push', desc:'把你本機的提交推送到遠端倉庫，讓其他人也能看到你的更新', syntax:'git push [origin] [branch]', examples:['git push','git push origin main','git push -u origin feature/login'], note:'push 前先確認已 commit，第一次推新分支要加 -u', keywords:'上傳 推 push 送 發布 同步' },
+  { cat:'git-basic', type:'git', name:'git status', desc:'查看目前工作目錄的狀態：哪些檔案被修改、新增或刪除了', syntax:'git status', examples:['git status'], note:'隨時都可以用，不會改動任何東西', keywords:'狀態 查看 改了什麼 status 檢查 變更' },
+  { cat:'git-basic', type:'git', name:'git log', desc:'查看專案的提交歷史紀錄，看誰在什麼時候做了什麼改動', syntax:'git log [--oneline] [--graph]', examples:['git log','git log --oneline','git log --oneline --graph --all'], note:'按 q 可以退出 log 檢視畫面', keywords:'紀錄 歷史 log 查看 提交 誰改的' },
+  { cat:'git-basic', type:'git', name:'git diff', desc:'顯示你目前修改了什麼，逐行對比改動的地方', syntax:'git diff [file]', examples:['git diff','git diff index.html','git diff --staged'], note:'加 --staged 可以看已經 add 但還沒 commit 的差異', keywords:'差異 改了什麼 diff 比較 對比 修改' },
+  { cat:'git-basic', type:'git', name:'git init', desc:'在目前資料夾建立一個全新的 Git 倉庫', syntax:'git init', examples:['git init'], note:'只有在從零開始建專案時才需要，加入現有專案用 clone', keywords:'初始化 建立 新專案 init 開始' },
+
+  // 分支操作
+  { cat:'branch', type:'git', name:'git branch', desc:'列出所有本機的分支，或是建立新的分支', syntax:'git branch [branch-name]', examples:['git branch','git branch feature/login','git branch -a'], note:'-a 可以看到遠端的分支', keywords:'分支 列出 建立 branch 看分支' },
+  { cat:'branch', type:'git', name:'git checkout', desc:'切換到指定的分支或提交', syntax:'git checkout <branch>', examples:['git checkout main','git checkout feature/login','git checkout -b new-feature'], note:'-b 可以同時建立並切換到新分支', keywords:'切換 checkout 換 跳 分支' },
+  { cat:'branch', type:'git', name:'git switch', desc:'切換分支（比 checkout 更直覺的新指令）', syntax:'git switch <branch>', examples:['git switch main','git switch -c new-feature'], note:'-c 可以同時建立並切換到新分支（等同 checkout -b）', keywords:'切換 switch 換 跳 分支' },
+  { cat:'branch', type:'git', name:'git merge', desc:'把指定分支的修改合併到目前的分支', syntax:'git merge <branch>', examples:['git merge feature/login','git merge --no-ff feature/login'], note:'先切到目標分支（例如 main），再 merge 來源分支', keywords:'合併 merge 整合 結合' },
+  { cat:'branch', type:'git', name:'git branch -d', desc:'刪除已經合併過的本機分支', syntax:'git branch -d <branch>', examples:['git branch -d feature/login','git branch -D feature/login'], note:'-d 只能刪已合併的分支，-D（大寫）強制刪除未合併的分支', keywords:'刪除 刪 branch 分支 移除' },
+  { cat:'branch', type:'git', name:'git rebase', desc:'將目前分支的提交重新接到另一個分支的最新位置', syntax:'git rebase <branch>', examples:['git rebase main'], note:'不要在公開分支上 rebase，可能會造成其他人的問題', keywords:'rebase 變基 整理 重新' },
+
+  // 暫存與提交
+  { cat:'staging', type:'git', name:'git add', desc:'把修改過的檔案加入暫存區，準備提交', syntax:'git add <file>', examples:['git add index.html','git add .','git add *.js'], note:'git add . 會加入所有變更，建議先用 git status 確認', keywords:'加入 暫存 add 新增 stage' },
+  { cat:'staging', type:'git', name:'git commit', desc:'將暫存區的變更正式提交，建立一個新的版本紀錄', syntax:'git commit -m "<message>"', examples:['git commit -m "新增登入功能"','git commit -am "修正首頁 bug"'], note:'-am 可以同時 add 和 commit（只對已追蹤的檔案有效）', keywords:'提交 commit 存檔 紀錄 版本' },
+  { cat:'staging', type:'git', name:'git stash', desc:'暫時把目前的修改藏起來，讓工作目錄恢復乾淨', syntax:'git stash [push -m "<message>"]', examples:['git stash','git stash push -m "做到一半的功能"','git stash list','git stash pop'], note:'stash pop 會恢復最近一次的暫存並刪除它', keywords:'暫存 藏 stash 暫時 存起來 保存' },
+  { cat:'staging', type:'git', name:'git reset', desc:'取消已經 add 的暫存，或回退到之前的提交', syntax:'git reset [--soft|--mixed|--hard] [commit]', examples:['git reset HEAD index.html','git reset --soft HEAD~1','git reset --hard HEAD~1'], note:'--hard 會丟失所有未提交的修改，使用前請三思', keywords:'取消 reset 撤銷 還原 回退 undo' },
+  { cat:'staging', type:'git', name:'git restore', desc:'放棄工作目錄中的修改，恢復到上次提交的狀態', syntax:'git restore <file>', examples:['git restore index.html','git restore --staged index.html'], note:'--staged 是取消暫存（add），不加則是丟棄修改', keywords:'恢復 還原 restore 放棄 丟棄 取消修改' },
+
+  // 遠端操作
+  { cat:'remote', type:'git', name:'git remote', desc:'管理遠端倉庫的連結，查看或新增遠端位址', syntax:'git remote [-v] [add <name> <url>]', examples:['git remote -v','git remote add origin https://github.com/user/repo.git','git remote remove origin'], note:'-v 可以看到遠端的 fetch 和 push 網址', keywords:'遠端 remote 連結 倉庫 位址' },
+  { cat:'remote', type:'git', name:'git fetch', desc:'從遠端下載最新資料但不合併，只是更新遠端追蹤分支', syntax:'git fetch [origin]', examples:['git fetch','git fetch origin','git fetch --all'], note:'fetch 不會影響你目前的程式碼，比 pull 更安全', keywords:'抓取 fetch 下載 更新 安全 拉' },
+  { cat:'remote', type:'git', name:'git push -u', desc:'第一次推送新分支到遠端，並建立追蹤關係', syntax:'git push -u origin <branch>', examples:['git push -u origin feature/login'], note:'之後就可以直接用 git push 而不需要指定遠端和分支', keywords:'推送 第一次 push 新分支 追蹤 上游' },
+  { cat:'remote', type:'git', name:'git push origin --delete', desc:'刪除遠端的分支', syntax:'git push origin --delete <branch>', examples:['git push origin --delete feature/login'], note:'本機的分支不會被刪，要另外用 git branch -d 刪', keywords:'刪除 遠端分支 delete push 移除' },
+
+  // 衝突處理
+  { cat:'conflict', type:'git', name:'衝突標記解讀', desc:'當 merge 發生衝突時，Git 會在檔案中標記衝突的位置', syntax:'<<<<<<< HEAD\n你的修改\n=======\n別人的修改\n>>>>>>> branch-name', examples:['手動編輯檔案，選擇保留哪個版本，刪掉標記符號'], note:'解完衝突後記得 git add 和 git commit', keywords:'衝突 conflict 標記 解決 merge' },
+  { cat:'conflict', type:'git', name:'git merge --abort', desc:'取消正在進行的合併，回到 merge 之前的狀態', syntax:'git merge --abort', examples:['git merge --abort'], note:'如果衝突太多搞不定，可以先 abort 再想策略', keywords:'取消 合併 abort 衝突 放棄' },
+  { cat:'conflict', type:'git', name:'git mergetool', desc:'啟動圖形化工具來解決合併衝突', syntax:'git mergetool', examples:['git mergetool'], note:'需要先設定好你習慣的 merge 工具', keywords:'工具 合併 衝突 mergetool 圖形化' },
+
+  // 終端機基礎
+  { cat:'terminal', type:'terminal', name:'cd', desc:'切換到指定的資料夾', syntax:'cd <path>', examples:['cd ~/Desktop','cd ..','cd /Users/me/projects'], note:'cd .. 是回上一層，cd ~ 是回到家目錄', keywords:'切換 目錄 資料夾 cd 路徑 移動' },
+  { cat:'terminal', type:'terminal', name:'ls', desc:'列出目前資料夾中的所有檔案和子資料夾', syntax:'ls [-la] [path]', examples:['ls','ls -la','ls -la ~/Desktop'], note:'-l 顯示詳細資訊，-a 顯示隱藏檔（Windows 用 dir）', keywords:'列出 檔案 目錄 ls 查看 清單 dir' },
+  { cat:'terminal', type:'terminal', name:'pwd', desc:'顯示你目前所在的完整資料夾路徑', syntax:'pwd', examples:['pwd'], note:'不確定自己在哪裡的時候用', keywords:'路徑 目前 在哪 pwd 位置 目錄' },
+  { cat:'terminal', type:'terminal', name:'mkdir', desc:'建立新的資料夾', syntax:'mkdir <folder-name>', examples:['mkdir my-project','mkdir -p parent/child/grandchild'], note:'-p 可以一次建立多層資料夾', keywords:'建立 資料夾 目錄 mkdir 新增 創建' },
+  { cat:'terminal', type:'terminal', name:'rm', desc:'刪除檔案或資料夾', syntax:'rm [-rf] <file>', examples:['rm file.txt','rm -r my-folder','rm -rf node_modules'], note:'-r 刪資料夾，-f 強制刪除。小心使用，刪了就沒了！', keywords:'刪除 rm 移除 刪 檔案 資料夾' },
+  { cat:'terminal', type:'terminal', name:'cp', desc:'複製檔案或資料夾', syntax:'cp [-r] <source> <destination>', examples:['cp file.txt backup.txt','cp -r folder/ backup/'], note:'-r 複製整個資料夾', keywords:'複製 cp 拷貝 備份 copy' },
+  { cat:'terminal', type:'terminal', name:'mv', desc:'移動或重新命名檔案 / 資料夾', syntax:'mv <source> <destination>', examples:['mv old-name.txt new-name.txt','mv file.txt ~/Desktop/'], note:'也可以用來重新命名檔案', keywords:'移動 mv 搬 重新命名 rename' },
+  { cat:'terminal', type:'terminal', name:'cat', desc:'顯示檔案的完整內容', syntax:'cat <file>', examples:['cat README.md','cat ~/.ssh/id_rsa.pub'], note:'檔案太大時建議用 less 或 head', keywords:'查看 顯示 cat 內容 讀 檔案' },
+  { cat:'terminal', type:'terminal', name:'touch', desc:'建立空白檔案，或更新檔案的修改時間', syntax:'touch <file>', examples:['touch index.html','touch .gitignore'], note:'如果檔案已存在，只會更新修改時間', keywords:'建立 新檔案 touch 創建 新增' },
+  { cat:'terminal', type:'terminal', name:'which / where', desc:'找出某個指令安裝在電腦的哪個位置', syntax:'which <command>', examples:['which git','which node','which python3'], note:'Windows 用 where 代替 which', keywords:'哪裡 位置 which where 找 安裝 路徑' },
+  { cat:'terminal', type:'terminal', name:'chmod', desc:'修改檔案的權限（誰可以讀、寫、執行）', syntax:'chmod <permissions> <file>', examples:['chmod 755 script.sh','chmod +x deploy.sh','chmod 600 ~/.ssh/id_rsa'], note:'常用 755（可執行）、644（一般檔案）、600（私密）', keywords:'權限 chmod 修改 執行 可讀 可寫' },
+
+  // SSH
+  { cat:'ssh', type:'ssh', name:'ssh', desc:'透過 SSH 連線到遠端伺服器', syntax:'ssh [-p port] user@host', examples:['ssh user@192.168.1.100','ssh -p 2222 admin@myserver.com'], note:'第一次連線會詢問是否信任，輸入 yes', keywords:'連線 ssh 遠端 登入 伺服器 server' },
+  { cat:'ssh', type:'ssh', name:'ssh-keygen', desc:'產生 SSH 金鑰對（公鑰和私鑰）', syntax:'ssh-keygen -t ed25519 -C "email"', examples:['ssh-keygen -t ed25519 -C "me@company.com"','ssh-keygen -t rsa -b 4096 -C "me@company.com"'], note:'按 Enter 使用預設路徑，可以設定密碼也可以留空', keywords:'金鑰 key keygen 產生 建立 ssh' },
+  { cat:'ssh', type:'ssh', name:'ssh-copy-id', desc:'把你的公鑰複製到遠端伺服器，之後就不用打密碼', syntax:'ssh-copy-id [-p port] user@host', examples:['ssh-copy-id user@192.168.1.100','ssh-copy-id -p 2222 admin@myserver.com'], note:'之後就能用金鑰免密碼登入', keywords:'複製 公鑰 key copy 免密碼 自動登入' },
+  { cat:'ssh', type:'ssh', name:'scp', desc:'透過 SSH 在本機和遠端之間安全地傳輸檔案', syntax:'scp [-P port] source destination', examples:['scp file.txt user@host:/remote/path/','scp user@host:/remote/file.txt ./local/','scp -r folder/ user@host:/remote/path/'], note:'-r 傳整個資料夾，注意 scp 的 port 用大寫 -P', keywords:'傳檔 scp 上傳 下載 複製 檔案 傳輸' },
+  { cat:'ssh', type:'ssh', name:'cat ~/.ssh/id_rsa.pub', desc:'查看你的 SSH 公鑰內容，可以複製到 GitHub 或伺服器', syntax:'cat ~/.ssh/id_rsa.pub', examples:['cat ~/.ssh/id_rsa.pub','cat ~/.ssh/id_ed25519.pub'], note:'只能分享公鑰（.pub），私鑰絕對不能給別人！', keywords:'公鑰 查看 key 複製 ssh cat' },
+
+  // 網路工具
+  { cat:'network', type:'network', name:'ping', desc:'測試和遠端主機之間的網路連線是否正常', syntax:'ping <host>', examples:['ping google.com','ping 192.168.1.1','ping -c 4 myserver.com'], note:'Mac/Linux 要按 Ctrl+C 停止，或用 -c 指定次數', keywords:'ping 測試 連線 網路 通不通 連通' },
+  { cat:'network', type:'network', name:'curl', desc:'從命令列發送 HTTP 請求，測試 API 或下載檔案', syntax:'curl [options] <url>', examples:['curl https://api.example.com/data','curl -o file.zip https://example.com/file.zip','curl -X POST -d \'{"key":"value"}\' -H "Content-Type: application/json" https://api.example.com'], note:'-o 下載到檔案，-X 指定方法，-H 加標頭', keywords:'curl 請求 api http 下載 測試 網址' },
+  { cat:'network', type:'network', name:'netstat / lsof', desc:'查看目前電腦上哪些 port 正在被使用', syntax:'netstat -an | grep LISTEN\nlsof -i :port', examples:['netstat -an | grep LISTEN','lsof -i :3000','lsof -i :8080'], note:'Mac 建議用 lsof，查看特定 port 被哪個程式佔用', keywords:'port 端口 netstat lsof 佔用 使用 哪個程式' },
+  { cat:'network', type:'network', name:'ifconfig / ip', desc:'查看電腦的 IP 位址和網路設定', syntax:'ifconfig\nip addr', examples:['ifconfig','ip addr','ifconfig en0'], note:'Mac 用 ifconfig，Linux 新版建議用 ip addr', keywords:'ip 位址 網路 ifconfig 查看 ip addr' },
+  { cat:'network', type:'network', name:'wget', desc:'從網路下載檔案到本機', syntax:'wget <url>', examples:['wget https://example.com/file.zip','wget -O output.zip https://example.com/file.zip'], note:'Mac 可能需要先 brew install wget', keywords:'下載 wget 檔案 抓 取得' },
+  { cat:'network', type:'network', name:'nslookup / dig', desc:'查詢網域名稱對應的 IP 位址（DNS 查詢）', syntax:'nslookup <domain>\ndig <domain>', examples:['nslookup google.com','dig google.com','dig +short google.com'], note:'dig 的輸出資訊更詳細', keywords:'dns 查詢 nslookup dig 網域 domain ip' },
+];
+
+const GENERATORS = [
+  {
+    id: 'gen-clone', title: 'Git Clone — 下載專案', desc: '輸入 Repo URL，產生 clone 指令',
+    fields: [
+      { id:'clone-url', label:'Repo URL', placeholder:'https://github.com/user/repo.git', type:'repo-select' },
+      { id:'clone-folder', label:'資料夾名稱（選填）', placeholder:'留空使用預設名稱', type:'text' }
+    ],
+    generate(vals) {
+      const url = vals['clone-url'];
+      if (!url) return null;
+      const folder = vals['clone-folder'];
+      const cmd = folder ? `git clone ${url} ${folder}` : `git clone ${url}`;
+      return { cmd, explain:'將遠端倉庫完整下載到本機' };
+    }
+  },
+  {
+    id: 'gen-ssh', title: 'SSH 連線', desc: '輸入伺服器資訊，產生 SSH 連線指令',
+    fields: [
+      { id:'ssh-user', label:'使用者名稱', placeholder:'root', type:'text' },
+      { id:'ssh-host', label:'伺服器 IP / 主機名', placeholder:'192.168.1.100', type:'server-select' },
+      { id:'ssh-port', label:'Port（預設 22）', placeholder:'22', type:'text' }
+    ],
+    generate(vals) {
+      const user = vals['ssh-user'] || 'root';
+      const host = vals['ssh-host'];
+      if (!host) return null;
+      const port = vals['ssh-port'] && vals['ssh-port'] !== '22' ? ` -p ${vals['ssh-port']}` : '';
+      return { cmd:`ssh${port} ${user}@${host}`, explain:`以 ${user} 身份連線到 ${host}` };
+    }
+  },
+  {
+    id: 'gen-scp-up', title: 'SCP 上傳檔案', desc: '產生從本機傳檔案到遠端的指令',
+    fields: [
+      { id:'scp-up-local', label:'本機檔案路徑', placeholder:'./myfile.txt', type:'text' },
+      { id:'scp-up-user', label:'使用者名稱', placeholder:'root', type:'text' },
+      { id:'scp-up-host', label:'伺服器 IP', placeholder:'192.168.1.100', type:'server-select' },
+      { id:'scp-up-remote', label:'遠端目標路徑', placeholder:'/home/user/', type:'text' },
+      { id:'scp-up-port', label:'Port（預設 22）', placeholder:'22', type:'text' }
+    ],
+    generate(vals) {
+      const local = vals['scp-up-local'];
+      const host = vals['scp-up-host'];
+      if (!local || !host) return null;
+      const user = vals['scp-up-user'] || 'root';
+      const remote = vals['scp-up-remote'] || '~/';
+      const port = vals['scp-up-port'] && vals['scp-up-port'] !== '22' ? ` -P ${vals['scp-up-port']}` : '';
+      return { cmd:`scp${port} ${local} ${user}@${host}:${remote}`, explain:`將 ${local} 上傳到 ${host}:${remote}` };
+    }
+  },
+  {
+    id: 'gen-scp-down', title: 'SCP 下載檔案', desc: '產生從遠端下載檔案到本機的指令',
+    fields: [
+      { id:'scp-dn-user', label:'使用者名稱', placeholder:'root', type:'text' },
+      { id:'scp-dn-host', label:'伺服器 IP', placeholder:'192.168.1.100', type:'server-select' },
+      { id:'scp-dn-remote', label:'遠端檔案路徑', placeholder:'/home/user/file.txt', type:'text' },
+      { id:'scp-dn-local', label:'本機目標路徑', placeholder:'./', type:'text' },
+      { id:'scp-dn-port', label:'Port（預設 22）', placeholder:'22', type:'text' }
+    ],
+    generate(vals) {
+      const host = vals['scp-dn-host'];
+      const remote = vals['scp-dn-remote'];
+      if (!host || !remote) return null;
+      const user = vals['scp-dn-user'] || 'root';
+      const local = vals['scp-dn-local'] || './';
+      const port = vals['scp-dn-port'] && vals['scp-dn-port'] !== '22' ? ` -P ${vals['scp-dn-port']}` : '';
+      return { cmd:`scp${port} ${user}@${host}:${remote} ${local}`, explain:`從 ${host} 下載 ${remote} 到本機` };
+    }
+  },
+  {
+    id: 'gen-remote-add', title: 'Git Remote Add', desc: '為本地倉庫加入遠端連結',
+    fields: [
+      { id:'remote-name', label:'遠端名稱', placeholder:'origin', type:'text' },
+      { id:'remote-url', label:'Repo URL', placeholder:'https://github.com/user/repo.git', type:'repo-select' }
+    ],
+    generate(vals) {
+      const name = vals['remote-name'] || 'origin';
+      const url = vals['remote-url'];
+      if (!url) return null;
+      return { cmd:`git remote add ${name} ${url}`, explain:`將 ${url} 設定為遠端 "${name}"` };
+    }
+  },
+  {
+    id: 'gen-commit', title: 'Git Commit', desc: '產生帶有訊息的 commit 指令',
+    fields: [
+      { id:'commit-msg', label:'Commit 訊息', placeholder:'新增登入功能', type:'text' },
+      { id:'commit-add', label:'是否同時 add', placeholder:'', type:'select', options:[{v:'no',t:'否，我已經 add 過了'},{v:'yes',t:'是，同時 add 所有已追蹤的修改'}] }
+    ],
+    generate(vals) {
+      const msg = vals['commit-msg'];
+      if (!msg) return null;
+      const flag = vals['commit-add'] === 'yes' ? '-am' : '-m';
+      return { cmd:`git commit ${flag} "${msg}"`, explain:`提交修改，訊息為 "${msg}"` };
+    }
+  },
+  {
+    id: 'gen-cd', title: '切換目錄', desc: '貼上路徑，產生 cd 指令',
+    fields: [
+      { id:'cd-path', label:'目標路徑', placeholder:'/Users/me/projects/my-app', type:'text' }
+    ],
+    generate(vals) {
+      const path = vals['cd-path'];
+      if (!path) return null;
+      const needsQuote = path.includes(' ');
+      const cmd = needsQuote ? `cd "${path}"` : `cd ${path}`;
+      return { cmd, explain:`切換到 ${path} 資料夾` };
+    }
+  },
+  {
+    id: 'gen-keygen', title: 'SSH 金鑰產生', desc: '產生 SSH 金鑰對的指令',
+    fields: [
+      { id:'key-email', label:'Email', placeholder:'me@company.com', type:'text' },
+      { id:'key-type', label:'金鑰類型', placeholder:'', type:'select', options:[{v:'ed25519',t:'Ed25519（推薦）'},{v:'rsa',t:'RSA 4096'}] }
+    ],
+    generate(vals) {
+      const email = vals['key-email'];
+      if (!email) return null;
+      const type = vals['key-type'] || 'ed25519';
+      if (type === 'rsa') {
+        return { cmd:`ssh-keygen -t rsa -b 4096 -C "${email}"`, explain:'產生 RSA 4096-bit 金鑰對' };
+      }
+      return { cmd:`ssh-keygen -t ed25519 -C "${email}"`, explain:'產生 Ed25519 金鑰對（更安全更快）' };
+    }
+  }
+];
+
+const WORKFLOWS = [
+  {
+    title: '第一次加入專案', badge: '入門', steps: [
+      { text:'複製專案到本機', cmd:'git clone <repo-url>' },
+      { text:'進入專案資料夾', cmd:'cd <project-folder>' },
+      { text:'查看所有分支', cmd:'git branch -a' },
+      { text:'切換到你的開發分支', cmd:'git checkout <branch-name>' },
+      { text:'安裝相依套件（如果有的話）', cmd:'npm install' },
+      { text:'確認一切正常', cmd:'git status' },
+    ]
+  },
+  {
+    title: '日常開發流程', badge: '每日', steps: [
+      { text:'開始工作前，先拉最新的程式碼', cmd:'git pull' },
+      { text:'... 開始寫 code ...', cmd:null },
+      { text:'查看自己改了哪些檔案', cmd:'git status' },
+      { text:'查看具體改了什麼內容', cmd:'git diff' },
+      { text:'將修改加入暫存區', cmd:'git add .' },
+      { text:'提交修改（寫清楚你做了什麼）', cmd:'git commit -m "描述你的修改"' },
+      { text:'推送到遠端', cmd:'git push' },
+    ]
+  },
+  {
+    title: '建立新功能分支', badge: '分支', steps: [
+      { text:'先切到 main 分支', cmd:'git checkout main' },
+      { text:'拉最新的程式碼', cmd:'git pull origin main' },
+      { text:'從 main 建立新的功能分支', cmd:'git checkout -b feature/your-feature-name' },
+      { text:'... 在新分支上開發 ...', cmd:null },
+      { text:'完成後提交所有修改', cmd:'git add . && git commit -m "完成某某功能"' },
+      { text:'推送新分支到遠端', cmd:'git push -u origin feature/your-feature-name' },
+      { text:'切回 main 並合併', cmd:'git checkout main && git merge feature/your-feature-name' },
+      { text:'推送合併後的 main', cmd:'git push origin main' },
+      { text:'刪除已合併的功能分支', cmd:'git branch -d feature/your-feature-name' },
+    ]
+  },
+  {
+    title: '處理 Merge Conflict', badge: '進階', steps: [
+      { text:'嘗試合併（發生衝突時 Git 會通知你）', cmd:'git merge <branch-name>' },
+      { text:'查看哪些檔案有衝突', cmd:'git status' },
+      { text:'打開有衝突的檔案，找到 <<<<<<< 標記', cmd:null },
+      { text:'手動編輯，決定要保留哪個版本的程式碼', cmd:null },
+      { text:'刪除所有衝突標記（<<<<<<<、=======、>>>>>>>）', cmd:null },
+      { text:'將解決完的檔案加入暫存區', cmd:'git add <resolved-file>' },
+      { text:'完成合併提交', cmd:'git commit -m "解決合併衝突"' },
+      { text:'（如果想放棄，回到合併前的狀態）', cmd:'git merge --abort' },
+    ]
+  },
+  {
+    title: 'SSH 第一次設定', badge: '設定', steps: [
+      { text:'產生 SSH 金鑰（一路按 Enter 即可）', cmd:'ssh-keygen -t ed25519 -C "your-email@company.com"' },
+      { text:'查看並複製你的公鑰', cmd:'cat ~/.ssh/id_ed25519.pub' },
+      { text:'把公鑰加到 GitHub：Settings → SSH Keys → New SSH key', cmd:null },
+      { text:'或把公鑰複製到伺服器', cmd:'ssh-copy-id user@server-ip' },
+      { text:'測試 SSH 連線到 GitHub', cmd:'ssh -T git@github.com' },
+      { text:'測試 SSH 連線到伺服器', cmd:'ssh user@server-ip' },
+    ]
+  },
+  {
+    title: '緊急回退 — 我搞砸了', badge: '救急', steps: [
+      { text:'還沒 add？放棄某個檔案的修改', cmd:'git restore <file>' },
+      { text:'已經 add 了？取消暫存', cmd:'git restore --staged <file>' },
+      { text:'已經 commit 了？撤銷最近一次 commit（保留修改）', cmd:'git reset --soft HEAD~1' },
+      { text:'已經 push 了？建立一個反轉的 commit', cmd:'git revert HEAD' },
+      { text:'要回到某個特定版本？先查 log', cmd:'git log --oneline' },
+      { text:'回到指定的提交（保留修改）', cmd:'git reset --soft <commit-hash>' },
+    ]
+  }
+];
+
+// =====================================================
+// STATE
+// =====================================================
+let currentCat = 'all';
+let currentRefCat = 'all';
+let settings = {
+  repos: [],
+  servers: []
+};
+
+// Load settings from localStorage
+function loadSettings() {
+  try {
+    const saved = localStorage.getItem('git-assistant-settings');
+    if (saved) settings = JSON.parse(saved);
+  } catch(e) {}
+}
+
+function saveSettingsToStorage() {
+  localStorage.setItem('git-assistant-settings', JSON.stringify(settings));
+}
+
+// =====================================================
+// TOAST
+// =====================================================
+function showToast(msg) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>${msg}`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 2100);
+}
+
+// =====================================================
+// COPY
+// =====================================================
+function copyCmd(text, btnEl) {
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('已複製到剪貼簿');
+    if (btnEl) {
+      btnEl.classList.add('copied');
+      btnEl.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+      setTimeout(() => {
+        btnEl.classList.remove('copied');
+        btnEl.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>複製`;
+      }, 1500);
+    }
+  });
+}
+
+function codeBlockHTML(cmd, id) {
+  const escaped = cmd.replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return `<div class="cmd-code-block">
+    <code class="cmd-code">${escaped}</code>
+    <button class="copy-btn" onclick="copyCmd(\`${cmd.replace(/`/g,'\\`').replace(/\\/g,'\\\\')}\`, this)" aria-label="複製指令">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>複製
+    </button>
+  </div>`;
+}
+
+// =====================================================
+// RENDER: Search Cards
+// =====================================================
+const BADGE_CLASS = { git:'badge-git', terminal:'badge-terminal', ssh:'badge-ssh', network:'badge-network' };
+const BADGE_LABEL = { git:'Git', terminal:'終端機', ssh:'SSH', network:'網路' };
+
+function renderCards(filter, searchQuery) {
+  const grid = document.getElementById('cardsGrid');
+  const empty = document.getElementById('emptyState');
+  let filtered = COMMANDS;
+
+  if (filter && filter !== 'all') {
+    filtered = filtered.filter(c => c.cat === filter);
+  }
+
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    filtered = filtered.filter(c =>
+      c.name.toLowerCase().includes(q) ||
+      c.desc.toLowerCase().includes(q) ||
+      c.keywords.toLowerCase().includes(q) ||
+      c.syntax.toLowerCase().includes(q)
+    );
+  }
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+
+  empty.style.display = 'none';
+  grid.innerHTML = filtered.map(c => {
+    const exampleHTML = c.examples.map(ex => codeBlockHTML(ex)).join('');
+    const noteHTML = c.note ? `<div class="cmd-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg><span>${c.note}</span></div>` : '';
+    return `<div class="cmd-card">
+      <div class="cmd-card-header">
+        <span class="cmd-name">${c.name}</span>
+        <span class="cmd-badge ${BADGE_CLASS[c.type]}">${BADGE_LABEL[c.type]}</span>
+      </div>
+      <p class="cmd-desc">${c.desc}</p>
+      ${exampleHTML}
+      ${noteHTML}
+    </div>`;
+  }).join('');
+}
+
+// =====================================================
+// RENDER: Generator
+// =====================================================
+function renderGenerators() {
+  const container = document.getElementById('generatorCards');
+  container.innerHTML = GENERATORS.map(gen => {
+    const fieldsHTML = gen.fields.map(f => {
+      if (f.type === 'select') {
+        const opts = f.options.map(o => `<option value="${o.v}">${o.t}</option>`).join('');
+        return `<div class="gen-field">
+          <label class="gen-label" for="${f.id}">${f.label}</label>
+          <select class="gen-select" id="${f.id}">${opts}</select>
+        </div>`;
+      }
+      if (f.type === 'repo-select') {
+        const hasRepos = settings.repos.length > 0;
+        if (hasRepos) {
+          const opts = [`<option value="">-- 選擇或自行輸入 --</option>`].concat(
+            settings.repos.map(r => `<option value="${r}">${r}</option>`)
+          ).join('');
+          return `<div class="gen-field">
+            <label class="gen-label" for="${f.id}">${f.label}</label>
+            <select class="gen-select" id="${f.id}-select" onchange="document.getElementById('${f.id}').value=this.value">${opts}</select>
+            <input type="text" class="gen-input" id="${f.id}" placeholder="${f.placeholder}" style="margin-top:6px">
+          </div>`;
+        }
+        return `<div class="gen-field">
+          <label class="gen-label" for="${f.id}">${f.label}</label>
+          <input type="text" class="gen-input" id="${f.id}" placeholder="${f.placeholder}">
+        </div>`;
+      }
+      if (f.type === 'server-select') {
+        const hasServers = settings.servers.length > 0;
+        if (hasServers) {
+          const opts = [`<option value="">-- 選擇或自行輸入 --</option>`].concat(
+            settings.servers.map(s => `<option value="${s}">${s}</option>`)
+          ).join('');
+          return `<div class="gen-field">
+            <label class="gen-label" for="${f.id}">${f.label}</label>
+            <select class="gen-select" id="${f.id}-select" onchange="document.getElementById('${f.id}').value=this.value">${opts}</select>
+            <input type="text" class="gen-input" id="${f.id}" placeholder="${f.placeholder}" style="margin-top:6px">
+          </div>`;
+        }
+        return `<div class="gen-field">
+          <label class="gen-label" for="${f.id}">${f.label}</label>
+          <input type="text" class="gen-input" id="${f.id}" placeholder="${f.placeholder}">
+        </div>`;
+      }
+      return `<div class="gen-field">
+        <label class="gen-label" for="${f.id}">${f.label}</label>
+        <input type="text" class="gen-input" id="${f.id}" placeholder="${f.placeholder}">
+      </div>`;
+    }).join('');
+
+    return `<div class="gen-card">
+      <div class="gen-card-title">${gen.title}</div>
+      <p class="gen-card-desc">${gen.desc}</p>
+      <div class="gen-form">${fieldsHTML}
+        <button class="gen-btn" onclick="runGenerator('${gen.id}')">產生指令</button>
+      </div>
+      <div class="gen-output" id="${gen.id}-output"></div>
+    </div>`;
+  }).join('');
+}
+
+function runGenerator(genId) {
+  const gen = GENERATORS.find(g => g.id === genId);
+  if (!gen) return;
+  const vals = {};
+  gen.fields.forEach(f => {
+    const el = document.getElementById(f.id);
+    vals[f.id] = el ? el.value.trim() : '';
+  });
+  const result = gen.generate(vals);
+  const output = document.getElementById(`${genId}-output`);
+  if (!result) {
+    output.innerHTML = '<p class="gen-output-label" style="color:var(--red);">請填入必要欄位</p>';
+    output.classList.add('show');
+    return;
+  }
+  output.innerHTML = `<div class="gen-output-label">${result.explain}</div>${codeBlockHTML(result.cmd)}`;
+  output.classList.add('show');
+}
+
+// =====================================================
+// RENDER: Workflows
+// =====================================================
+function renderWorkflows() {
+  const container = document.getElementById('workflowCards');
+  container.innerHTML = WORKFLOWS.map((wf, i) => {
+    const stepsHTML = wf.steps.map((s, j) => {
+      const cmdHTML = s.cmd ? codeBlockHTML(s.cmd) : '';
+      return `<div class="workflow-step">
+        <div class="step-number">${j+1}</div>
+        <div class="step-content">
+          <p class="step-text">${s.text}</p>
+          ${cmdHTML}
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="workflow-card" id="wf-${i}">
+      <div class="workflow-header" onclick="toggleWorkflow(${i})">
+        <div class="workflow-title">
+          ${wf.title}
+          <span class="workflow-title-badge">${wf.badge}</span>
+        </div>
+        <svg class="workflow-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </div>
+      <div class="workflow-body">${stepsHTML}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleWorkflow(i) {
+  document.getElementById(`wf-${i}`).classList.toggle('open');
+}
+
+// =====================================================
+// RENDER: Reference Table
+// =====================================================
+const REF_TYPE_MAP = { 'git-basic':'git', branch:'git', staging:'git', remote:'git', conflict:'git', terminal:'terminal', ssh:'ssh', network:'network' };
+
+function renderRefTable(filter) {
+  const tbody = document.getElementById('refTableBody');
+  let filtered = COMMANDS;
+  if (filter && filter !== 'all') {
+    filtered = filtered.filter(c => REF_TYPE_MAP[c.cat] === filter || c.type === filter);
+  }
+
+  const searchQ = document.getElementById('globalSearch').value.trim().toLowerCase();
+  if (searchQ) {
+    filtered = filtered.filter(c =>
+      c.name.toLowerCase().includes(searchQ) ||
+      c.desc.toLowerCase().includes(searchQ) ||
+      c.keywords.toLowerCase().includes(searchQ)
+    );
+  }
+
+  tbody.innerHTML = filtered.map(c => {
+    const example = c.examples[0] || '';
+    return `<tr>
+      <td class="cmd-col">${c.name}</td>
+      <td>${c.desc}</td>
+      <td><code style="font-family:var(--font-mono);font-size:0.8rem;color:var(--yellow);word-break:break-all">${example.replace(/</g,'&lt;')}</code></td>
+      <td class="note-col">${c.note || '—'}</td>
+      <td><button class="copy-btn" onclick="copyCmd('${example.replace(/'/g,"\\'")}', this)" style="position:static" aria-label="複製"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button></td>
+    </tr>`;
+  }).join('');
+}
+
+// =====================================================
+// PAGE SWITCHING
+// =====================================================
+function switchPage(page) {
+  document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(el => {
+    const p = el.getAttribute('data-page');
+    el.classList.toggle('active', p === page && !el.getAttribute('data-cat'));
+  });
+
+  // Close mobile sidebar
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+function filterCategory(cat) {
+  currentCat = cat;
+  document.querySelectorAll('#categoryTabs .cat-tab').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('data-cat') === cat);
+  });
+  renderCards(cat, document.getElementById('globalSearch').value.trim());
+
+  // Ensure search page is active
+  if (!document.getElementById('page-search').classList.contains('active')) {
+    switchPage('search');
+  }
+}
+
+function filterRef(cat) {
+  currentRefCat = cat;
+  document.querySelectorAll('#refTabs .cat-tab').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('data-cat') === cat);
+  });
+  renderRefTable(cat);
+}
+
+// =====================================================
+// SEARCH
+// =====================================================
+document.getElementById('globalSearch').addEventListener('input', function() {
+  const q = this.value.trim();
+  const activePage = document.querySelector('.page-section.active');
+  if (activePage.id === 'page-search') {
+    renderCards(currentCat, q);
+  } else if (activePage.id === 'page-reference') {
+    renderRefTable(currentRefCat);
+  } else {
+    // Switch to search page on typing
+    switchPage('search');
+    filterCategory('all');
+    renderCards('all', q);
+  }
+});
+
+// =====================================================
+// SIDEBAR MOBILE
+// =====================================================
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+
+document.getElementById('sidebarOverlay').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+});
+
+// =====================================================
+// SETTINGS
+// =====================================================
+function openSettings() {
+  document.getElementById('settingsModal').classList.add('show');
+  renderSettingsTags();
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('show');
+}
+
+document.getElementById('settingsModal').addEventListener('click', function(e) {
+  if (e.target === this) closeSettings();
+});
+
+function renderSettingsTags() {
+  const repoContainer = document.getElementById('repoTags');
+  repoContainer.innerHTML = settings.repos.map((r, i) =>
+    `<span class="setting-tag">${r}<button class="setting-tag-remove" onclick="removeRepo(${i})" aria-label="移除">&times;</button></span>`
+  ).join('');
+
+  const serverContainer = document.getElementById('serverTags');
+  serverContainer.innerHTML = settings.servers.map((s, i) =>
+    `<span class="setting-tag">${s}<button class="setting-tag-remove" onclick="removeServer(${i})" aria-label="移除">&times;</button></span>`
+  ).join('');
+}
+
+function addRepo() {
+  const input = document.getElementById('newRepoInput');
+  const val = input.value.trim();
+  if (val && !settings.repos.includes(val)) {
+    settings.repos.push(val);
+    input.value = '';
+    renderSettingsTags();
+  }
+}
+
+function removeRepo(i) {
+  settings.repos.splice(i, 1);
+  renderSettingsTags();
+}
+
+function addServer() {
+  const input = document.getElementById('newServerInput');
+  const val = input.value.trim();
+  if (val && !settings.servers.includes(val)) {
+    settings.servers.push(val);
+    input.value = '';
+    renderSettingsTags();
+  }
+}
+
+function removeServer(i) {
+  settings.servers.splice(i, 1);
+  renderSettingsTags();
+}
+
+function saveSettings() {
+  saveSettingsToStorage();
+  closeSettings();
+  renderGenerators(); // Re-render generators with new repo/server options
+  showToast('設定已儲存');
+}
+
+// Enter key support for settings inputs
+document.getElementById('newRepoInput').addEventListener('keydown', e => { if (e.key === 'Enter') addRepo(); });
+document.getElementById('newServerInput').addEventListener('keydown', e => { if (e.key === 'Enter') addServer(); });
+
+// =====================================================
+// INIT
+// =====================================================
+loadSettings();
+renderCards('all', '');
+renderGenerators();
+renderWorkflows();
+renderRefTable('all');
+</script>
+</body>
+</html>
