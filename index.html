@@ -1285,6 +1285,18 @@ const WORKFLOWS = [
     ]
   },
   {
+    title: '第一次 Push 專案到 GitHub', badge: '首次', steps: [
+      { text:'在專案資料夾中初始化 Git', cmd:'git init' },
+      { text:'將所有檔案加入暫存區', cmd:'git add .' },
+      { text:'建立第一個 commit', cmd:'git commit -m "初始化專案"' },
+      { text:'將預設分支重新命名為 main', cmd:'git branch -M main' },
+      { text:'到 GitHub 建立新的 Repository（不要勾 README）', cmd:null },
+      { text:'將本機專案連結到 GitHub 遠端倉庫', cmd:'git remote add origin https://github.com/<你的帳號>/<repo名稱>.git' },
+      { text:'第一次推送到 GitHub（-u 建立追蹤關係）', cmd:'git push -u origin main' },
+      { text:'確認推送成功，到 GitHub 頁面重新整理看看', cmd:null },
+    ]
+  },
+  {
     title: '緊急回退 — 我搞砸了', badge: '救急', steps: [
       { text:'還沒 add？放棄某個檔案的修改', cmd:'git restore <file>' },
       { text:'已經 add 了？取消暫存', cmd:'git restore --staged <file>' },
