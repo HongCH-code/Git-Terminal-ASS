@@ -1180,6 +1180,23 @@ const GENERATORS = [
     }
   },
   {
+    id: 'gen-push', title: 'Git Push', desc: '產生推送到遠端的指令',
+    fields: [
+      { id:'push-branch', label:'分支名稱', placeholder:'main', type:'text' },
+      { id:'push-remote', label:'遠端名稱', placeholder:'origin', type:'text' },
+      { id:'push-first', label:'是否第一次推這個分支', placeholder:'', type:'select', options:[{v:'no',t:'不是，之前推過了'},{v:'yes',t:'是，第一次推送（加 -u）'}] }
+    ],
+    generate(vals) {
+      const branch = vals['push-branch'] || 'main';
+      const remote = vals['push-remote'] || 'origin';
+      const first = vals['push-first'] === 'yes';
+      if (first) {
+        return { cmd:`git push -u ${remote} ${branch}`, explain:`第一次推送 ${branch} 分支到 ${remote}，並建立追蹤關係（之後只要 git push 就好）` };
+      }
+      return { cmd:`git push ${remote} ${branch}`, explain:`將 ${branch} 分支的提交推送到 ${remote}` };
+    }
+  },
+  {
     id: 'gen-cd', title: '切換目錄', desc: '貼上路徑，產生 cd 指令',
     fields: [
       { id:'cd-path', label:'目標路徑', placeholder:'/Users/me/projects/my-app', type:'text' }
